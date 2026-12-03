@@ -5,7 +5,7 @@
 // firmware (examples/companion_radio), on any board it builds for, with a few
 // lines in its main.cpp and nothing changed in MeshCore itself.
 //
-// It listens to the mesh through MyMesh's Listener, passing everything on to
+// It listens to the mesh through MyMesh's listener (MeshEventListener), passing everything on to
 // the listener that was there (the screen's UI task, on boards with one), so
 // the phone app and the screen work exactly as before. See docs/INTEGRATION.md.
 //
@@ -14,18 +14,33 @@
 
 #include "TeamMapMeshCore.h"
 
+// MeshCore renamed MyMesh::Listener to MeshEventListener (same calls); either works.
+#if __has_include(<helpers/MeshEventListener.h>)
+#include <helpers/MeshEventListener.h>
+#define TEAMMAP_HAS_EVENT_LISTENER 1
+#endif
+
 namespace teammap {
+
+template <class MeshT>
+struct ListenerOf {
+#if TEAMMAP_HAS_EVENT_LISTENER
+  using type = MeshEventListener;
+#else
+  using type = typename MeshT::Listener;
+#endif
+};
 
 // MeshT: the companion's MyMesh. FS_T: its file system type (FILESYSTEM).
 template <class MeshT, class FS_T>
-class Companion : public MeshT::Listener {
+class Companion : public ListenerOf<MeshT>::type {
  public:
   Companion(MeshT& mesh, mesh::MainBoard& board, SensorManager& sensors, FS_T& fs, const char* nodeName)
       : io(mesh, board, sensors, fs, nodeName), team(io), mesh_(mesh) {}
 
   // After the_mesh.begin() and after any setListener() of its own.
   // inner: the listener that was set (&ui_task on boards with a screen), or nullptr.
-  void begin(typename MeshT::Listener* inner) {
+  void begin(typename ListenerOf<MeshT>::type* inner) {
     inner_ = inner;
     mesh_.setListener(this);
     team.begin();
@@ -45,7 +60,7 @@ class Companion : public MeshT::Listener {
   MeshCoreIo<FS_T> io;
   TeamMap team;
 
-  // ---- MyMesh::Listener: the team takes a look, then the old listener gets it all ----
+  // ---- the listener: the team takes a look, then the old listener gets it all ----
   void onChannelMessageRecv(mesh::Packet* pkt, ChannelDetails& ch, const char* text) override {
     const uint32_t ts = mesh_.getRTCClock()->getCurrentTime();
     if (team.onChannelText(ch.name, text, ts)) return;   // MeshCore TEAM's tracking line: not for the screen
@@ -82,7 +97,7 @@ class Companion : public MeshT::Listener {
 
  private:
   MeshT& mesh_;
-  typename MeshT::Listener* inner_ = nullptr;
+  typename ListenerOf<MeshT>::type* inner_ = nullptr;
 };
 
 }  // namespace teammap
