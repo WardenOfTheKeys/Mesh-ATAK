@@ -60,6 +60,15 @@ class MeshCoreIo : public team::Io {
     return -1;
   }
 
+  // The 16-byte secret of a private channel, by name (for TeamMap::inviteLink).
+  bool channelSecret(const char* name, uint8_t out[16]) {
+    const int i = channelIdx(name);
+    ChannelDetails ch;
+    if (i < 0 || !mesh_.getChannel(i, ch)) return false;
+    memcpy(out, ch.channel.secret, 16);
+    return true;
+  }
+
   uint32_t nowMs() override { return millis(); }
   uint32_t epoch() override {
     const uint32_t t = mesh_.getRTCClock()->getCurrentTime();

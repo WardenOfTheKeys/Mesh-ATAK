@@ -282,6 +282,23 @@ int main() {
     CHECK(b5.reports.count(teammap::kReport) == 1 && b5.reports.count(teammap::kCasevac) == 0);
   }
 
+  // One-link join: Open TAK's link, found inside a message.
+  {
+    const uint8_t sec[16] = {0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77,
+                             0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff};
+    char link[teammap::TeamMap::kInviteMax];
+    CHECK(teammap::TeamMap::inviteLink("Red Team", sec, link, sizeof link) > 0);
+    CHECK(!strcmp(link, "meshcore://team/join?n=Red%20Team&s=00112233445566778899aabbccddeeff"));
+    CHECK(teammap::TeamMap::inviteLink("#public", sec, link, sizeof link) == 0);
+    char msg[200];
+    snprintf(msg, sizeof msg, "Join us: %s see you there", link);
+    teamsetup::Setup su;
+    CHECK(teammap::TeamMap::findInvite(msg, su));
+    CHECK(!strcmp(su.team.name, "Red Team") && !memcmp(su.team.secret, sec, 16));
+    CHECK(!teammap::TeamMap::findInvite("no link here", su));
+    CHECK(!teammap::TeamMap::findInvite("meshcore://team/join?n=x&s=zz", su));
+  }
+
   // Switched off: quiet again.
   a.disable();
   const int sentBefore = ia.sent;

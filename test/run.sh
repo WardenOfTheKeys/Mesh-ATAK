@@ -4,7 +4,7 @@
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 OUT=$(mktemp -d)
-for t in team_wire_test team_compat_test teammap_test; do
+for t in team_wire_test team_compat_test team_setup_test teammap_test; do
   g++ -std=c++17 -Wall -Wextra -Wno-unused-function -I"$HERE/../src" "$HERE/$t.cpp" "$HERE/../src/team/TeamCore.cpp" -o "$OUT/$t"
   "$OUT/$t"
 done

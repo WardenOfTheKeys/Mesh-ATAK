@@ -21,6 +21,7 @@
 
 #include "TeamReports.h"
 #include "TeamShapes.h"
+#include "team/TeamSetup.h"
 #include "team/TeamCore.h"
 
 namespace teammap {
@@ -41,6 +42,31 @@ class TeamMap {
 
   // Call often (every loop is fine): position beacons, alert repeats.
   void loop() { core.tick(); }
+
+  // One-link team join, in MeshCore Open TAK's format (team/TeamSetup.h):
+  //   meshcore://team/join?n=<channel>&s=<32 hex>
+  // The link to share our team: its channel's name and 16-byte secret. 0 if it
+  // doesn't fit `cap` (kInviteMax is always enough).
+  static constexpr size_t kInviteMax = 128;
+  static size_t inviteLink(const char* channel, const uint8_t secret[16], char* out, size_t cap) {
+    if (!channel || !channel[0] || channel[0] == '#' || !secret) return 0;
+    teamsetup::Setup s;
+    snprintf(s.team.name, sizeof s.team.name, "%s", channel);
+    memcpy(s.team.secret, secret, 16);
+    return teamsetup::toLink(s, out, cap);
+  }
+  // A join link anywhere in a message (a DM, a scanned code). True with `s`
+  // filled when there is one and it reads properly.
+  static bool findInvite(const char* text, teamsetup::Setup& s) {
+    const char* p = text ? strstr(text, teamsetup::kPrefix) : nullptr;
+    if (!p) return false;
+    char link[teamsetup::kMaxLink + 1];
+    size_t n = 0;
+    while (p[n] && p[n] != ' ' && p[n] != '\n' && p[n] != '\r' && p[n] != '\t' && n < sizeof link - 1) n++;
+    memcpy(link, p, n);
+    link[n] = 0;
+    return teamsetup::parse(link, s) && s.team.name[0] && s.team.name[0] != '#';
+  }
 
   // Off unless switched on: nothing goes on the air until then.
   // channel: a private channel this radio has joined, by name.

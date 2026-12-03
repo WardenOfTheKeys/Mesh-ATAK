@@ -34,6 +34,7 @@ This is an add-on, not part of any firmware. Nothing changes on a radio unless s
 | **Pins** | Keeps the team's pins and can drop new ones. |
 | **Routes and drawings** | Keeps routes (and can follow one, turn by turn) and the lines, areas and circles teammates draw in ATAK, so a radio with a screen can show them. |
 | **CASEVAC and reports** | Sends and keeps 9-line CASEVAC requests (ATAK shows them as a MEDEVAC), SALUTE reports and plain "something to know, here" reports, in MeshCore Open TAK's own format. They can be withdrawn. |
+| **One-link join** | Makes and reads MeshCore Open TAK's team link (`meshcore://team/join?n=…&s=…`), the same one its QR codes carry. Send it in a message and the other radio (or phone) offers to join. |
 | **SOS** | Sends an alert three times (now, after 15 s, after 45 s), then with every position until cancelled. A teammate's alert can sound a buzzer or light an LED (`onAlarm`). |
 | **Safe channels only** | The Public channel and `#hashtag` channels are refused, because anyone can listen to those. |
 | **Small** | Every message fits one MeshCore packet (at most 163 bytes), sent as channel data (type `0x5654`), so it doesn't show as chat. |
