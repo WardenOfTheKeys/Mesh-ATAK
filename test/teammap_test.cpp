@@ -172,6 +172,53 @@ int main() {
   CHECK(b.onChannelText("ops", "trailcam: #CAP:R:-:trailcam", now / 1000) == true);
   CHECK(b.onChannelText("ops", "alpha: on my way", now / 1000) == false);
 
+  // Drawings: a teammate's polygon is kept, a route goes to the core, a newer delete removes it.
+  {
+    static TeamWire::Shape sh;
+    static uint8_t buf[TeamWire::kMaxPayload];
+    sh = TeamWire::Shape();
+    memset(sh.key4, 0xA1, 4);
+    sh.id = 77; sh.kind = teammap::TeamShapes::Polygon; sh.color = 5; sh.time = 1000;
+    snprintf(sh.label, sizeof sh.label, "search area");
+    sh.n = 4;
+    const int32_t la[4] = {4760000, 4761000, 4761000, 4760000}, lo[4] = {-12230000, -12230000, -12229000, -12229000};
+    memcpy(sh.lat5, la, sizeof la); memcpy(sh.lon5, lo, sizeof lo);
+    size_t n = TeamWire::encode(sh, buf, sizeof buf);
+    CHECK(n > 0);
+    b.onChannelData("ops", teammap::kDataType, buf, n);
+    CHECK(b.shapes.count() == 1);
+    static TeamWire::Shape got;
+    int slot = -1;
+    for (int i = 0; i < teammap::TeamShapes::kMax && slot < 0; i++) if (b.shapes.shape(i, got)) slot = i;
+    CHECK(slot >= 0 && got.n == 4 && !strcmp(got.label, "search area") && got.lat5[2] == 4761000);
+    // Our own copy echoed back, or one on another channel: ignored.
+    a.onChannelData("ops", teammap::kDataType, buf, n);
+    CHECK(a.shapes.count() == 0);
+    b.onChannelData("Public", teammap::kDataType, buf, n);
+    CHECK(b.shapes.count() == 1);
+    // An older edit doesn't win; a newer delete does, and stays deleted after a restart.
+    sh.time = 900; snprintf(sh.label, sizeof sh.label, "old");
+    n = TeamWire::encode(sh, buf, sizeof buf);
+    b.onChannelData("ops", teammap::kDataType, buf, n);
+    CHECK(b.shapes.shape(slot, got) && !strcmp(got.label, "search area"));
+    // A route is the core's, not a drawing.
+    sh.id = 78; sh.kind = TeamWire::kShapeRoute; sh.time = 1001;
+    n = TeamWire::encode(sh, buf, sizeof buf);
+    b.onChannelData("ops", teammap::kDataType, buf, n);
+    CHECK(b.shapes.count() == 1);
+    CHECK(b.core.route(0) != nullptr);
+    teammap::TeamMap b3(ib);
+    b3.begin();
+    CHECK(b3.shapes.count() == 1);
+    sh.id = 77; sh.kind = teammap::TeamShapes::Polygon; sh.time = 1100; sh.deleted = true;
+    n = TeamWire::encode(sh, buf, sizeof buf);
+    b.onChannelData("ops", teammap::kDataType, buf, n);
+    CHECK(b.shapes.count() == 0);
+    teammap::TeamMap b4(ib);
+    b4.begin();
+    CHECK(b4.shapes.count() == 0);
+  }
+
   // Switched off: quiet again.
   a.disable();
   const int sentBefore = ia.sent;

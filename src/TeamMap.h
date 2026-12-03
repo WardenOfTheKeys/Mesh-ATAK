@@ -19,6 +19,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "TeamShapes.h"
 #include "team/TeamCore.h"
 
 namespace teammap {
@@ -27,11 +28,14 @@ constexpr uint16_t kDataType = TeamWire::kDataType;
 
 class TeamMap {
  public:
-  explicit TeamMap(team::Io& io) : core(&io) {}
+  explicit TeamMap(team::Io& io) : core(&io), shapes(io), io_(io) {}
 
   // Loads the saved settings, pins, roles and routes. Call once, after the
   // file system and the mesh are up.
-  void begin() { core.begin(); }
+  void begin() {
+    core.begin();
+    shapes.begin();
+  }
 
   // Call often (every loop is fine): position beacons, alert repeats.
   void loop() { core.tick(); }
@@ -52,7 +56,14 @@ class TeamMap {
 
   // From the mesh: channel data heard on `channel` (its name).
   void onChannelData(const char* channel, uint16_t dataType, const uint8_t* data, size_t len) {
-    if (dataType == kDataType && channel && data) core.onPayload(channel, data, len);
+    if (dataType != kDataType || !channel || !data) return;
+    core.onPayload(channel, data, len);   // positions, alerts, pins, roles, routes
+    // Drawings (not routes) are kept here, from teammates on the team channel only.
+    if (len > 5 && data[0] == TeamWire::kShape && core.cfg.enabled && !strcmp(channel, core.cfg.channel)) {
+      uint8_t me[4];
+      io_.selfKey4(me);
+      if (memcmp(data + 1, me, 4) != 0) shapes.onPayload(data, len);
+    }
   }
 
   // From the mesh: channel text as MeshCore delivers it ("Name: message").
@@ -73,9 +84,14 @@ class TeamMap {
     return false;
   }
 
-  // What the team knows (members, pins, alerts) and everything else:
+  // What the team knows (members, pins, alerts, routes) and everything else:
   // team::Core in team/TeamCore.h.
   team::Core core;
+  // The team's drawings: lines, areas and circles (TeamShapes.h).
+  TeamShapes shapes;
+
+ private:
+  team::Io& io_;
 };
 
 }  // namespace teammap

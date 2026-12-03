@@ -88,8 +88,10 @@ Write your own `team::Io` (`src/team/TeamCore.h`). It covers the clock, a random
 - `member(i)` (up to 32) and `freshness(m)`: teammates, and whether they're live, stale or lost
 - `marker(i)` (up to 64): pins. `putMarker(nullptr, kind, lat, lon, "label", "note")` drops one and `deleteMarker(m)` removes it.
 - `alert(i)`, `firstUnacked()` and `acknowledge(r)`: teammates' alerts. `raiseAlert(0, "note")` sends your own SOS, and `cancelAlert()` ends it.
+- `route(i)` and `routeShape(i, shape)`: shared routes. `followRoute(i, reverse)` follows one with turn cues.
+- `team.shapes` (a `teammap::TeamShapes`), not `core`: the lines, areas and circles teammates drew. `shape(i, out)` parses slot `i` into `out` (a large struct, so keep one around).
 - `cfg`: the settings (channel, callsign, role, colour, status, share my position). Call `identityChanged()` after changing them.
 
 ## Files on the radio
 
-The add-on keeps four small files in the firmware's file system: `/teamcfg`, `/teampins`, `/teamroles` and `/teamroutes`. Together they are at most about 10 KB.
+The add-on keeps five small files in the firmware's file system: `/teamcfg`, `/teampins`, `/teamroles`, `/teamroutes` and `/teamshapes`. Together they are at most about 13 KB.

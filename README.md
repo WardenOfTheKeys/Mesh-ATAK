@@ -32,6 +32,7 @@ This is an add-on, not part of any firmware. Nothing changes on a radio unless s
 | **Position** | Sends the radio's GPS position (or the one set in the app) once it has moved 75 m, at most every 45 seconds, and every 10 minutes while it stays put, so the channel stays quiet. With no position it still says "here, no position". |
 | **Teammates** | Keeps everyone heard: callsign, role, colour, status, battery, position and when last heard (live for 25 minutes, stale up to an hour, then lost). |
 | **Pins** | Keeps the team's pins and can drop new ones. |
+| **Routes and drawings** | Keeps routes (and can follow one, turn by turn) and the lines, areas and circles teammates draw in ATAK, so a radio with a screen can show them. |
 | **SOS** | Sends an alert three times (now, after 15 s, after 45 s), then with every position until cancelled. A teammate's alert can sound a buzzer or light an LED (`onAlarm`). |
 | **Safe channels only** | The Public channel and `#hashtag` channels are refused, because anyone can listen to those. |
 | **Small** | Every message fits one MeshCore packet (at most 163 bytes), sent as channel data (type `0x5654`), so it doesn't show as chat. |
