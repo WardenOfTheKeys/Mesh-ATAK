@@ -32,7 +32,7 @@ teammap::Companion<MyMesh, FILESYSTEM> team_map(the_mesh, board, sensors, *store
 
 **Then add the library to the build.** Use one of these:
 
-- `lib_deps = https://github.com/WardenOfTheKeys/meshcore-teammap` in the board's environment
+- `lib_deps = https://github.com/WardenOfTheKeys/Mesh-ATAK` in the board's environment
 - a link to it in MeshCore's `lib/` folder
 
 **How it fits in.** `Companion` puts itself in as MyMesh's listener and passes every event on to the listener that was there before (the screen's UI task on boards with one). So the phone app, the screen and the companion protocol all behave exactly as before. MeshCore TEAM's tracking lines (`#TEL:` and so on) are kept off the screen but still go to the phone, as on stock firmware.

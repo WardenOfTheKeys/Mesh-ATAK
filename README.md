@@ -1,4 +1,4 @@
-# meshcore-teammap
+# Mesh-ATAK
 
 A free, ATAK-style team map for **any MeshCore radio**. Teammates see where everyone is, share pins (a hazard, water, a meeting point) and send a team SOS. It all goes over one private MeshCore channel, with no internet, no cell service and nothing to buy.
 
@@ -43,7 +43,7 @@ The quick way, for MeshCore's own companion radio firmware on any board:
 ```bash
 git clone https://github.com/meshcore-dev/MeshCore
 python3 tools/add_to_companion.py MeshCore        # adds about 10 lines to its main.cpp
-ln -s "$PWD" MeshCore/lib/meshcore-teammap        # or add this repo to the board's lib_deps
+ln -s "$PWD" MeshCore/lib/Mesh-ATAK        # or add this repo to the board's lib_deps
 cd MeshCore && pio run -e Heltec_v3_companion_radio_ble -t upload
 ```
 

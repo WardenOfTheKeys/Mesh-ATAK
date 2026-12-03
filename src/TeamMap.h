@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-// meshcore-teammap: an ATAK-style team map for any MeshCore device.
+// Mesh-ATAK: an ATAK-style team map for any MeshCore device.
 //
 // Teammates' positions, shared pins and SOS alerts travel as small binary
 // messages (GRP_DATA, data type 0x5654) on one private channel, in the format

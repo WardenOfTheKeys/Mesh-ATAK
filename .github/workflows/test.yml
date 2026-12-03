@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          path: meshcore-teammap
+          path: Mesh-ATAK
       - uses: actions/checkout@v4
         with:
           repository: meshcore-dev/MeshCore
@@ -28,8 +28,8 @@ jobs:
           python-version: "3.12"
       - name: Add the team map
         run: |
-          python3 meshcore-teammap/tools/add_to_companion.py MeshCore
-          ln -s "$GITHUB_WORKSPACE/meshcore-teammap" MeshCore/lib/meshcore-teammap
+          python3 Mesh-ATAK/tools/add_to_companion.py MeshCore
+          ln -s "$GITHUB_WORKSPACE/Mesh-ATAK" MeshCore/lib/Mesh-ATAK
       - name: Build
         run: |
           pip install platformio

@@ -4,22 +4,22 @@
     python3 tools/add_to_companion.py <path to MeshCore>
 
 It edits examples/companion_radio/main.cpp only (a few lines, each marked
-"meshcore-teammap"), and is safe to run twice. Then add this library to the
+"Mesh-ATAK"), and is safe to run twice. Then add this library to the
 board's build (see docs/INTEGRATION.md) and build as usual. To undo it:
 git checkout examples/companion_radio/main.cpp in the MeshCore checkout.
 """
 import pathlib
 import sys
 
-MARK = "meshcore-teammap"
+MARK = "Mesh-ATAK"
 
-GLOBALS = """#include <TeamMapCompanion.h>   // meshcore-teammap
+GLOBALS = """#include <TeamMapCompanion.h>   // Mesh-ATAK
 teammap::Companion<MyMesh, FILESYSTEM> team_map(the_mesh, board, sensors, *store.getPrimaryFS(),
-                                                the_mesh.getNodePrefs()->node_name);   // meshcore-teammap
+                                                the_mesh.getNodePrefs()->node_name);   // Mesh-ATAK
 
 """
 
-SETUP = """#ifdef DISPLAY_CLASS   // meshcore-teammap
+SETUP = """#ifdef DISPLAY_CLASS   // Mesh-ATAK
   team_map.begin(&ui_task);
 #else
   team_map.begin(nullptr);
@@ -48,7 +48,7 @@ def main() -> int:
             return 1
     src = src.replace(anchors["globals"], GLOBALS + anchors["globals"])
     src = src.replace(anchors["setup"], SETUP + anchors["setup"])
-    src = src.replace(anchors["loop"], anchors["loop"] + "  team_map.loop();   // meshcore-teammap\n")
+    src = src.replace(anchors["loop"], anchors["loop"] + "  team_map.loop();   // Mesh-ATAK\n")
     path.write_text(src)
     print(f"{path}: team map added")
     return 0

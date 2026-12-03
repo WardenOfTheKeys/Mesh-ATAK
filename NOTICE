@@ -1,4 +1,4 @@
-meshcore-teammap
+Mesh-ATAK
 GPL-3.0-or-later. See LICENSE for the full text.
 
 src/team/ (TeamWire.h, TeamCore.h, TeamCore.cpp, TeamCompat.h, TeamRoute.h, QuickReply.h)

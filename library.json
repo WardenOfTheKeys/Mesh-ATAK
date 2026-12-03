@@ -1,5 +1,5 @@
 {
-  "name": "meshcore-teammap",
+  "name": "Mesh-ATAK",
   "version": "0.1.0",
   "description": "Free ATAK-style team map for any MeshCore device: positions, pins and SOS on a private channel, compatible with MeshCore Open TAK and its ATAK plugin.",
   "keywords": ["meshcore", "lora", "mesh", "atak", "tak", "team", "gps"],
