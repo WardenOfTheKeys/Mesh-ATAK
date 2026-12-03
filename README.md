@@ -33,6 +33,7 @@ This is an add-on, not part of any firmware. Nothing changes on a radio unless s
 | **Teammates** | Keeps everyone heard: callsign, role, colour, status, battery, position and when last heard (live for 25 minutes, stale up to an hour, then lost). |
 | **Pins** | Keeps the team's pins and can drop new ones. |
 | **Routes and drawings** | Keeps routes (and can follow one, turn by turn) and the lines, areas and circles teammates draw in ATAK, so a radio with a screen can show them. |
+| **CASEVAC and reports** | Sends and keeps 9-line CASEVAC requests (ATAK shows them as a MEDEVAC), SALUTE reports and plain "something to know, here" reports, in MeshCore Open TAK's own format. They can be withdrawn. |
 | **SOS** | Sends an alert three times (now, after 15 s, after 45 s), then with every position until cancelled. A teammate's alert can sound a buzzer or light an LED (`onAlarm`). |
 | **Safe channels only** | The Public channel and `#hashtag` channels are refused, because anyone can listen to those. |
 | **Small** | Every message fits one MeshCore packet (at most 163 bytes), sent as channel data (type `0x5654`), so it doesn't show as chat. |

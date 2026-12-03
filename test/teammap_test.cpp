@@ -219,6 +219,69 @@ int main() {
     CHECK(b4.shapes.count() == 0);
   }
 
+  // CASEVAC and reports: the bytes as MeshCore Open TAK's team_casevac_wire.dart /
+  // team_wire.dart lay them out, then across the air and withdrawn.
+  {
+    teammap::Casevac c;
+    const uint8_t k[4] = {0x01, 0x02, 0x03, 0x04};
+    memcpy(c.key4, k, 4);
+    c.id = 0x0A0B0C0D; c.lat = 1.5; c.lon = -2.25; c.time = 0x65000000;
+    snprintf(c.frequency, sizeof c.frequency, "146.52");
+    snprintf(c.callsign, sizeof c.callsign, "MEDIC");
+    c.urgent = 1; c.priority = 2; c.equipment = 0x02; c.litter = 1; c.ambulatory = 2;
+    c.security = 1; c.marking = 2; snprintf(c.markingDetail, sizeof c.markingDetail, "red");
+    c.usCivilian = 3; c.terrain = 0x04; c.nbc = 0;
+    snprintf(c.place, sizeof c.place, "trailhead"); snprintf(c.remarks, sizeof c.remarks, "leg");
+    uint8_t buf[TeamWire::kMaxPayload];
+    const size_t n = teammap::encode(c, buf, sizeof buf);
+    const uint8_t want[] = {0x43, 1, 2, 3, 4, 0x0A, 0x0B, 0x0C, 0x0D, 0,
+                            0x00, 0xE4, 0xE1, 0xC0,   // 1.5e7
+                            0xFE, 0xA8, 0xAD, 0x60,   // -2.25e7
+                            0x65, 0, 0, 0,
+                            6, '1', '4', '6', '.', '5', '2', 5, 'M', 'E', 'D', 'I', 'C',
+                            1, 0, 2, 0, 0, 0x02, 1, 2, 1, 2, 3, 'r', 'e', 'd',
+                            0, 3, 0, 0, 0, 0, 0x04, 0,
+                            9, 't', 'r', 'a', 'i', 'l', 'h', 'e', 'a', 'd', 3, 'l', 'e', 'g'};
+    CHECK(n == sizeof want && !memcmp(buf, want, n));
+    teammap::Casevac back;
+    CHECK(teammap::parse(buf, n, back) && back.id == c.id && back.priority == 2 && back.usCivilian == 3 &&
+          !strcmp(back.remarks, "leg") && back.lat == 1.5 && !strcmp(back.precedence(), "URGENT"));
+
+    teammap::Report r;
+    memcpy(r.key4, k, 4);
+    r.id = 7; r.kind = 1; r.urgency = 3; r.affiliation = 1; r.lat = 0; r.lon = 0; r.observed = 1;
+    r.people = 4; snprintf(r.activity, sizeof r.activity, "road washed out");
+    const size_t rn = teammap::encode(r, buf, sizeof buf);
+    const uint8_t rwant[] = {0x52, 1, 2, 3, 4, 0, 0, 0, 7, 0x13, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 4,
+                             0, 0, 15, 'r', 'o', 'a', 'd', ' ', 'w', 'a', 's', 'h', 'e', 'd', ' ', 'o', 'u', 't', 0, 0, 0};
+    CHECK(rn == sizeof rwant && !memcmp(buf, rwant, rn));
+    teammap::Report rb;
+    CHECK(teammap::parse(buf, rn, rb) && rb.general() && rb.urgency == 3 && !strcmp(rb.activity, "road washed out"));
+
+    // Over the air: a's request reaches b, once; then a withdraws it.
+    a.enable("ops", "Alpha-1");
+    teammap::Casevac mine;
+    mine.urgent = 1;
+    snprintf(mine.remarks, sizeof mine.remarks, "fall");
+    CHECK(a.sendCasevac(mine));
+    CHECK(b.reports.count(teammap::kCasevac) == 1 && b.casevacHeard == 1);
+    CHECK(a.reports.count(teammap::kCasevac) == 1);   // our own is listed too
+    teammap::Casevac seenC;
+    int cs = -1;
+    for (int i = 0; i < teammap::TeamReports::kMax && cs < 0; i++) if (b.reports.casevac(i, seenC)) cs = i;
+    CHECK(cs >= 0 && !strcmp(seenC.callsign, "Alpha-1") && seenC.lat > 47.5);
+    CHECK(a.withdrawCasevac(mine));
+    CHECK(b.reports.count(teammap::kCasevac) == 0 && b.casevacHeard == 1);
+    teammap::Report rep;
+    snprintf(rep.activity, sizeof rep.activity, "2 trucks northbound");
+    rep.vehicles = 2;
+    CHECK(a.sendReport(rep));
+    CHECK(b.reports.count(teammap::kReport) == 1 && b.reportsHeard == 1);
+    teammap::TeamMap b5(ib);
+    b5.begin();
+    CHECK(b5.reports.count(teammap::kReport) == 1 && b5.reports.count(teammap::kCasevac) == 0);
+  }
+
   // Switched off: quiet again.
   a.disable();
   const int sentBefore = ia.sent;

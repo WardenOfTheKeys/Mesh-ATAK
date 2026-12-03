@@ -90,8 +90,9 @@ Write your own `team::Io` (`src/team/TeamCore.h`). It covers the clock, a random
 - `alert(i)`, `firstUnacked()` and `acknowledge(r)`: teammates' alerts. `raiseAlert(0, "note")` sends your own SOS, and `cancelAlert()` ends it.
 - `route(i)` and `routeShape(i, shape)`: shared routes. `followRoute(i, reverse)` follows one with turn cues.
 - `team.shapes` (a `teammap::TeamShapes`), not `core`: the lines, areas and circles teammates drew. `shape(i, out)` parses slot `i` into `out` (a large struct, so keep one around).
+- `team.reports` (a `teammap::TeamReports`): CASEVAC requests and reports. `team.sendCasevac(c)` and `team.sendReport(r)` send them, and `withdrawCasevac` and `withdrawReport` take them back. `team.casevacHeard` goes up when a teammate's new request arrives.
 - `cfg`: the settings (channel, callsign, role, colour, status, share my position). Call `identityChanged()` after changing them.
 
 ## Files on the radio
 
-The add-on keeps five small files in the firmware's file system: `/teamcfg`, `/teampins`, `/teamroles`, `/teamroutes` and `/teamshapes`. Together they are at most about 13 KB.
+The add-on keeps six small files in the firmware's file system: `/teamcfg`, `/teampins`, `/teamroles`, `/teamroutes`, `/teamshapes` and `/teamreports`. Together they are at most about 16 KB.

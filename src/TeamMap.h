@@ -19,6 +19,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "TeamReports.h"
 #include "TeamShapes.h"
 #include "team/TeamCore.h"
 
@@ -28,13 +29,14 @@ constexpr uint16_t kDataType = TeamWire::kDataType;
 
 class TeamMap {
  public:
-  explicit TeamMap(team::Io& io) : core(&io), shapes(io), io_(io) {}
+  explicit TeamMap(team::Io& io) : core(&io), shapes(io), reports(io), io_(io) {}
 
   // Loads the saved settings, pins, roles and routes. Call once, after the
   // file system and the mesh are up.
   void begin() {
     core.begin();
     shapes.begin();
+    reports.begin();
   }
 
   // Call often (every loop is fine): position beacons, alert repeats.
@@ -64,7 +66,64 @@ class TeamMap {
       io_.selfKey4(me);
       if (memcmp(data + 1, me, 4) != 0) shapes.onPayload(data, len);
     }
+    // CASEVAC requests and SALUTE / general reports.
+    if (len > 5 && (data[0] == kCasevac || data[0] == kReport) && core.cfg.enabled &&
+        !strcmp(channel, core.cfg.channel)) {
+      uint8_t me[4];
+      io_.selfKey4(me);
+      if (memcmp(data + 1, me, 4) != 0 && reports.onPayload(data, len)) {
+        if (data[0] == kCasevac) {
+          Casevac c;
+          if (parse(data, len, c) && !c.deleted) casevacHeard++;
+        } else {
+          reportsHeard++;
+        }
+      }
+    }
   }
+
+  // Send a CASEVAC request (the 9 lines in `c`; its position, id, time and key are
+  // filled in here when left empty). Repeats with the same id are edits. False when
+  // the team is off or the radio refused it.
+  bool sendCasevac(Casevac& c) {
+    if (!active()) return false;
+    io_.selfKey4(c.key4);
+    if (!c.id) c.id = io_.random32() | 1;
+    c.time = io_.epoch();
+    if (c.lat == 0 && c.lon == 0) {
+      team::Fix f;
+      if (io_.fix(f)) { c.lat = f.lat; c.lon = f.lon; }
+    }
+    if (!c.callsign[0]) snprintf(c.callsign, sizeof c.callsign, "%s", core.callsign());
+    uint8_t buf[TeamWire::kMaxPayload];
+    const size_t n = encode(c, buf, sizeof buf);
+    if (!n || !io_.send(core.cfg.channel, buf, n)) return false;
+    reports.onPayload(buf, n);
+    return true;
+  }
+  bool withdrawCasevac(Casevac& c) { c.deleted = true; return sendCasevac(c); }
+
+  // Send a SALUTE report, or a general one (r.kind = 1, the text in r.activity).
+  bool sendReport(Report& r) {
+    if (!active()) return false;
+    io_.selfKey4(r.key4);
+    if (!r.id) r.id = io_.random32() | 1;
+    r.observed = io_.epoch();
+    if (r.lat == 0 && r.lon == 0) {
+      team::Fix f;
+      if (io_.fix(f)) { r.lat = f.lat; r.lon = f.lon; }
+    }
+    uint8_t buf[TeamWire::kMaxPayload];
+    const size_t n = encode(r, buf, sizeof buf);
+    if (!n || !io_.send(core.cfg.channel, buf, n)) return false;
+    reports.onPayload(buf, n);
+    return true;
+  }
+  bool withdrawReport(Report& r) { r.withdrawn = true; return sendReport(r); }
+
+  // Go up when a teammate's new CASEVAC request or report arrives: a screen can
+  // compare them to sound an alert once.
+  uint32_t casevacHeard = 0, reportsHeard = 0;
 
   // From the mesh: channel text as MeshCore delivers it ("Name: message").
   // True when it is MeshCore TEAM's tracking line (#TEL:, #CAP:, #WAY: ...),
@@ -89,6 +148,8 @@ class TeamMap {
   team::Core core;
   // The team's drawings: lines, areas and circles (TeamShapes.h).
   TeamShapes shapes;
+  // CASEVAC requests and reports (TeamReports.h).
+  TeamReports reports;
 
  private:
   team::Io& io_;
