@@ -1,0 +1,16 @@
+meshcore-teammap
+GPL-3.0-or-later. See LICENSE for the full text.
+
+src/team/ (TeamWire.h, TeamCore.h, TeamCore.cpp, TeamCompat.h, TeamRoute.h, QuickReply.h)
+and test/team_wire_test.cpp, test/team_compat_test.cpp come from Wadamesh-tak,
+https://github.com/jade-on-mesh/wadamesh (commit 06a6e714), part of wadamesh:
+    Copyright (c) 2026 Kaj Schittecat and the wadamesh contributors
+    GPL-3.0-or-later
+They are kept as they are, so every team app agrees on the bytes. The only change:
+TeamCore.cpp no longer includes Wadamesh's device_caps.h and turns CAP_TAK_EXTRAS on
+itself, and the tests' include paths.
+
+The wire format is MeshCore Open TAK's (https://github.com/jade-on-mesh/meshcore-open-tak,
+MIT). MeshCore (https://github.com/meshcore-dev/MeshCore) is MIT.
+MeshCore TEAM's text formats were written from its documented wire formats; TEAM's
+own code (CC BY-NC-SA) is not used.

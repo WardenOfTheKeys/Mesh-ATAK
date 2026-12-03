@@ -1,0 +1,36 @@
+name: Tests
+on:
+  push:
+  pull_request:
+jobs:
+  host-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host tests
+        run: test/run.sh
+  companion-builds:
+    # The team map inside MeshCore's own companion firmware, on an ESP32 and an nRF52 board.
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        env: [Heltec_v3_companion_radio_ble, RAK_4631_companion_radio_ble]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: meshcore-teammap
+      - uses: actions/checkout@v4
+        with:
+          repository: meshcore-dev/MeshCore
+          path: MeshCore
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Add the team map
+        run: |
+          python3 meshcore-teammap/tools/add_to_companion.py MeshCore
+          ln -s "$GITHUB_WORKSPACE/meshcore-teammap" MeshCore/lib/meshcore-teammap
+      - name: Build
+        run: |
+          pip install platformio
+          cd MeshCore && pio run -e ${{ matrix.env }}
